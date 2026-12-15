@@ -2,6 +2,7 @@ import json
 import random
 import statistics
 import sys
+import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -24,15 +25,15 @@ def summarize(samples: list[float], real_mean: float, prefix: str) -> dict:
     return {
         f"{prefix}_mean": m,
         f"{prefix}_std": sd,
-        f"{prefix}_low": samples[int(n * 0.025) - 1],
-        f"{prefix}_high": samples[int(n * 0.975) - 1],
+        f"{prefix}_low": samples[max(0, int(n * 0.025) - 1)],
+        f"{prefix}_high": samples[max(0, int(n * 0.975) - 1)],
         f"{prefix}_count": cnt,
         f"{prefix}_p": (cnt + 1) / (n + 1),
-        f"{prefix}_z": (real_mean - m) / sd,
     }
 
 
 def loop(langpath: Path) -> tuple[str, dict]:
+    t0 = time.perf_counter()
     random.seed(f"mc-{langpath.name}")
     sents = list(readjsonl(langpath / "sent.jsonl"))
 
@@ -46,7 +47,7 @@ def loop(langpath: Path) -> tuple[str, dict]:
         **summarize(free, real_mean, "free"),
         **summarize(proj, real_mean, "proj"),
     }
-    print(f"finish {langpath.name}", flush=True)
+    print(f"finish {langpath.name} ({time.perf_counter() - t0:.1f}s)", flush=True)
     return langpath.name, dct
 
 

@@ -4,12 +4,12 @@ from functools import reduce
 from pathlib import Path
 
 abspath = Path(__file__).resolve().parent
-projdir = abspath.parent
-data = projdir / "data_wash" / "results"
+projdir = abspath.parents[1]
+datadir = projdir / "data_wash" / "result"
+resdir = abspath / "data"
 
-sys.path.append(str(abspath.parent))
-from toool import dis, mean, proshuffledis, shuffledis
-
+sys.path.append(str(projdir))
+from part1.toool import dis, mean, proshuffledis, shuffledis
 from tool import csvread, fmap, lfilter, readjsonl, safewrite
 
 skiptb = [
@@ -22,24 +22,28 @@ skiptb = [
 
 usablelangs = lfilter(
     lambda x: x["pass_10k_words"] == "True" and x["exclude_reason"] == "",
-    csvread(data / "language_features.csv"),
+    csvread(datadir / "language_features.csv"),
 )
 
 usabletbs = set(
     fmap(
         lambda x: x["treebank"],
         lfilter(
-            lambda x: x["genre"] != "learner-essays" and x["treebank"] not in skiptb,
-            csvread(data / "treebanks_meta.csv"),
+            lambda x: (
+                x["genre"] != "learner-essays"
+                and x["treebank"] not in skiptb
+                and x["exclude"] == ""
+            ),
+            csvread(datadir / "treebanks_meta.csv"),
         ),
     )
 )
 
-allavg = {}
-sentlen = {}
+means = {}
+sents = {}
 
 
-def calen(acc, x):
+def paired(acc, x):
     lx = len(x)
     if lx not in acc:
         acc[lx] = [0, 0]
@@ -53,26 +57,23 @@ for row in usablelangs:
     tbsents = fmap(
         readjsonl,
         (
-            data / "treebanks" / tb / "result.jsonl"
+            datadir / "treebanks" / tb / "result.jsonl"
             for tb in row["treebanks"].split(";")
             if tb in usabletbs
         ),
     )
     tbsents = [x for xs in tbsents for x in xs]
 
-    tmp = reduce(calen, tbsents, {})
+    tmp = reduce(paired, tbsents, {})
 
-    sentlen[lang] = {k: [tmp[k][0] / tmp[k][1], tmp[k][1]] for k in sorted(tmp)}
-    allavg[lang] = (
+    sents[lang] = {k: [tmp[k][0] / tmp[k][1], tmp[k][1]] for k in sorted(tmp)}
+    means[lang] = (
         mean(map(dis, tbsents)),
         mean(map(shuffledis, tbsents)),
         mean(map(proshuffledis, tbsents)),
     )
+    print(f"finish {lang}")
 
 
-safewrite(
-    abspath / "data" / "mean.json", json.dumps(allavg, ensure_ascii=False, indent=2)
-)
-safewrite(
-    abspath / "data" / "sents.json", json.dumps(sentlen, ensure_ascii=False, indent=2)
-)
+safewrite(resdir / "means.json", json.dumps(means, ensure_ascii=False, indent=2))
+safewrite(resdir / "sents.json", json.dumps(sents, ensure_ascii=False, indent=2))

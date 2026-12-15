@@ -1,9 +1,10 @@
 import random
+from collections.abc import Iterable, Sized
 
 
-def mean(gen) -> float:
-    lst = tuple(gen)
-    return sum(lst) / len(lst)
+def mean(xs: Iterable[float]) -> float:
+    xs = xs if isinstance(xs, Sized) else tuple(xs)
+    return sum(xs) / len(xs)
 
 
 def dis(sent: list[list], pos: list[int] | None = None) -> float:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 abspath = Path(__file__).resolve().parent
 projdir = abspath.parents[1]
-data = projdir / "data_wash" / "results"
+datadir = projdir / "data_wash" / "result"
 random.seed("language")
 
 sys.path.append(str(projdir))
@@ -18,8 +18,8 @@ skiptb = [
 ]
 
 
-langfeatures = csvread(data / "language_features.csv")
-treebankmeta = csvread(data / "treebanks_meta.csv")
+langfeatures = csvread(datadir / "language_features.csv")
+treebankmeta = csvread(datadir / "treebanks_meta.csv")
 
 usablelangs = lfilter(
     lambda x: int(x["usable_clean_words"]) >= 100000 and x["exclude_reason"] == "",
@@ -31,8 +31,8 @@ usabletbs = fmap(
     lfilter(
         lambda x: (
             x["genre"] != "learner-essays"
-            and x["exclude"] == ""
             and x["treebank"] not in skiptb
+            and x["exclude"] == ""
         ),
         treebankmeta,
     ),
@@ -63,7 +63,7 @@ for row in usablelangs:
     tbsents = fmap(
         readjsonl,
         (
-            data / "treebanks" / tb / "result.jsonl"
+            datadir / "treebanks" / tb / "result.jsonl"
             for tb in row["treebanks"].split(";")
             if tb in usabletbs
         ),
